@@ -37,10 +37,12 @@ class MembersImport implements ToCollection, WithHeadingRow, WithChunkReading
             ->map(fn($email) => strtolower(trim($email)))
             ->toArray();
 
-        $existingEmails = Member::whereIn('email', $emails)
-            ->pluck('email')
-            ->map(fn($email) => strtolower($email))
-            ->toArray();
+        // $existingEmails = Member::whereIn('email', $emails)
+        $existingMembers = Member::whereIn('email', $emails)
+            ->get()
+            ->keyBy(function ($member) {
+                return strtolower($member->email);
+            });
 
         foreach ($rows as $row) {
 
@@ -94,29 +96,43 @@ class MembersImport implements ToCollection, WithHeadingRow, WithChunkReading
 
             $email = strtolower($data['email']);
 
-            // Skip duplicates
-            if (
-                in_array($email, $this->processedEmails) ||
-                in_array($email, $existingEmails)
-            ) {
+            // Skip duplicate emails within the same Excel file
+            if (in_array($email, $this->processedEmails)) {
                 $this->skippedCount++;
                 continue;
             }
 
-            Member::create([
-                'name' => $data['name'],
-                'email' => $email,
-                'phone' => $data['phone'],
-                'password' => Hash::make('BNI@' . $data['phone']),
-                'company' => $data['company'],
-                'address' => $data['address'],
-                'joining_date' => $data['joining_date'],
-                'expire_date' => $data['expire_date'],
-                'chapter' => $data['chapter'],
-                'designation' => $data['designation'],
-                'status' => $data['status'],
-                'package_id' => $this->basicPackageId,
-            ]);
+            $member = $existingMembers->get($email);
+            if ($member) {
+
+                $member->update([
+                    'name'          => $data['name'],
+                    'phone'         => $data['phone'],
+                    'company'       => $data['company'],
+                    'address'       => $data['address'],
+                    'joining_date'  => $data['joining_date'],
+                    'expire_date'   => $data['expire_date'],
+                    'chapter'       => $data['chapter'],
+                    'designation'   => $data['designation'],
+                    'status'        => $data['status'],
+                ]);
+            } else {
+
+                Member::create([
+                    'name'          => $data['name'],
+                    'email'         => $email,
+                    'phone'         => $data['phone'],
+                    'password'      => Hash::make('BNI@' . $data['phone']),
+                    'company'       => $data['company'],
+                    'address'       => $data['address'],
+                    'joining_date'  => $data['joining_date'],
+                    'expire_date'   => $data['expire_date'],
+                    'chapter'       => $data['chapter'],
+                    'designation'   => $data['designation'],
+                    'status'        => $data['status'],
+                    'package_id'    => $this->basicPackageId,
+                ]);
+            }
 
             $this->processedEmails[] = $email;
             $this->importedCount++;
