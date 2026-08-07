@@ -7,6 +7,7 @@ use App\Http\Controllers\Member\MemberProfileController;
 use App\Http\Controllers\Member\OfferController;
 use App\Http\Controllers\Member\OfferStatController;
 use App\Http\Controllers\Member\NotificationController;
+use App\Http\Controllers\Member\ContactController;
 
 Route::prefix('member')->group(function () {
 
@@ -46,6 +47,8 @@ Route::prefix('member')->group(function () {
         Route::get('/offers/{id}/saved', [OfferStatController::class, 'checkSaved']);
 
         Route::get('/recent-leads', [OfferStatController::class, 'recentLeads']);
+
+        Route::post('/contact', [ContactController::class, 'store']); 
     });
     Route::post('/forgot-password', [MemberForgotPasswordController::class, 'forgotPassword']);
     Route::post('/verify-otp', [MemberForgotPasswordController::class, 'verifyOtp']);
